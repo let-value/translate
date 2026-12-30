@@ -71,3 +71,45 @@ describe("message query should ignore context plural arguments", () =>
             assert.equal(matches.length, 0);
         });
     }));
+
+describe("context plural query handles template contexts and variable counts", () => {
+    const source = `
+const count = 2;
+t.context\`unit\`.plural(message\`context day\`, message\`context days\`, count);
+t.context("unit").plural(message\`expr day\`, message\`expr days\`, count + 1);
+t.context\`unit \${obj.key}\`.plural(message\`a\`, message\`b\`, count);
+`;
+
+    for (const path of paths) {
+        test(path, () => {
+            const matches = getMatches(source, path, contextPluralQuery);
+            assert.deepEqual(
+                matches.map(({ translation, error }) => ({ translation, error })),
+                [
+                    {
+                        error: undefined,
+                        translation: {
+                            context: "unit",
+                            id: "context day",
+                            plural: "context days",
+                            message: ["context day", "context days"],
+                        },
+                    },
+                    {
+                        error: undefined,
+                        translation: {
+                            context: "unit",
+                            id: "expr day",
+                            plural: "expr days",
+                            message: ["expr day", "expr days"],
+                        },
+                    },
+                    {
+                        error: "context() template expressions must be simple identifiers",
+                        translation: undefined,
+                    },
+                ],
+            );
+        });
+    }
+});

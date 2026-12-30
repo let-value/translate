@@ -4,7 +4,7 @@ import { messageInvalidQuery, messageQuery } from "./message.ts";
 import { ngettextQuery } from "./ngettext.ts";
 import { npgettextQuery } from "./npgettext.ts";
 import { pgettextQuery } from "./pgettext.ts";
-import { pluralQuery } from "./plural.ts";
+import { pluralInvalidQuery, pluralQuery } from "./plural.ts";
 import type { QuerySpec } from "./types.ts";
 
 export type { MessageMatch, QuerySpec } from "./types.ts";
@@ -18,6 +18,7 @@ export const queries: QuerySpec[] = [
     gettextQuery,
     gettextInvalidQuery,
     pluralQuery,
+    pluralInvalidQuery,
     ngettextQuery,
     pgettextQuery,
     npgettextQuery,

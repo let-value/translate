@@ -11,7 +11,8 @@ const notInPlural = (query: QuerySpec): QuerySpec => ({
             return result;
         }
 
-        let parent = result.node.parent;
+        const callNode = match.captures.find((c) => c.name === "call")?.node ?? result.node;
+        let parent = callNode.parent;
 
         if (parent && parent.type === "arguments") {
             parent = parent.parent;
