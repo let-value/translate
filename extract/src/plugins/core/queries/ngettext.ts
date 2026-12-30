@@ -1,6 +1,6 @@
 import { withComment } from "./comment.ts";
 import { messageArg, messageArgs } from "./message.ts";
-import { extractPluralForms } from "./plural-utils.ts";
+import { createInvalidPluralQuery, extractPluralForms } from "./plural-utils.ts";
 import type { QuerySpec } from "./types.ts";
 import { callPattern } from "./utils.ts";
 
@@ -12,3 +12,8 @@ export const ngettextQuery: QuerySpec = withComment({
     pattern: callPattern("ngettext", `(arguments ${msgArg} "," ${msgArg} ("," ${msgArg})* "," (_) @n)`),
     extract: extractPluralForms("ngettext"),
 });
+
+export const ngettextInvalidQuery: QuerySpec = createInvalidPluralQuery(
+    "ngettext",
+    "ngettext() arguments must be message() calls or static literals followed by a count",
+);

@@ -1,6 +1,6 @@
 import { withComment } from "./comment.ts";
 import { extractMessage, messageArgs } from "./message.ts";
-import { extractPluralForms } from "./plural-utils.ts";
+import { extractContext, extractPluralForms } from "./plural-utils.ts";
 import type { QuerySpec } from "./types.ts";
 import { callPattern } from "./utils.ts";
 
@@ -32,28 +32,16 @@ export const contextMsgQuery: QuerySpec = withComment({
             return result;
         }
 
-        if (contextNode.type === "template_string") {
-            for (const child of contextNode.children) {
-                if (child.type !== "template_substitution") {
-                    continue;
-                }
-
-                const expr = child.namedChildren[0];
-                if (!expr || expr.type !== "identifier") {
-                    return {
-                        node: contextNode,
-                        error: "context() template expressions must be simple identifiers",
-                    };
-                }
-            }
+        const ctx = extractContext(contextNode);
+        if (ctx.error) {
+            return { node: result.node, error: ctx.error };
         }
 
-        const contextText = contextNode.type === "template_string" ? contextNode.text.slice(1, -1) : contextNode.text;
         return {
             node: result.node,
             translation: {
                 ...result.translation,
-                context: contextText,
+                context: ctx.text,
             },
         };
     },
@@ -68,10 +56,7 @@ export const contextPluralQuery: QuerySpec = withComment({
       object: ${ctxCall}
       property: (property_identifier) @func
     )
-    arguments: (arguments (
-      (${msgCall} ("," )?)+
-      (number) @n
-    ))
+    arguments: (arguments ${msgCall} ("," ${msgCall})* "," (_) @n)
   ) @call
   (#eq? @func "plural")
 )`,

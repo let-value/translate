@@ -1,6 +1,6 @@
 import { withComment } from "./comment.ts";
 import { messageArg, messageArgs } from "./message.ts";
-import { extractPluralForms } from "./plural-utils.ts";
+import { createInvalidPluralQuery, extractPluralForms } from "./plural-utils.ts";
 import type { QuerySpec } from "./types.ts";
 import { callPattern } from "./utils.ts";
 
@@ -15,3 +15,8 @@ export const npgettextQuery: QuerySpec = withComment({
     ),
     extract: extractPluralForms("npgettext"),
 });
+
+export const npgettextInvalidQuery: QuerySpec = createInvalidPluralQuery(
+    "npgettext",
+    "npgettext() arguments must be a context string, message() calls or static literals, and a count",
+);
