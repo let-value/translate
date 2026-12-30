@@ -1,7 +1,7 @@
 import type Parser from "@keqingmoe/tree-sitter";
 import { withComment } from "./comment.ts";
 import { messageArgs } from "./message.ts";
-import { extractPluralForms } from "./plural-utils.ts";
+import { createInvalidPluralQuery, extractPluralForms } from "./plural-utils.ts";
 import type { QuerySpec } from "./types.ts";
 import { callPattern } from "./utils.ts";
 
@@ -30,16 +30,7 @@ export const pluralQuery: QuerySpec = withComment({
     },
 });
 
-export const pluralInvalidQuery: QuerySpec = {
-    pattern: callPattern("plural", "(arguments)"),
-    extract(match) {
-        const call = match.captures.find((c) => c.name === "call")?.node;
-        if (!call) {
-            return undefined;
-        }
-        return {
-            node: call,
-            error: "plural() arguments must be message() calls followed by a count",
-        };
-    },
-};
+export const pluralInvalidQuery: QuerySpec = createInvalidPluralQuery(
+    "plural",
+    "plural() arguments must be message() calls followed by a count",
+);

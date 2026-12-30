@@ -3,7 +3,10 @@ import { withComment } from "./comment.ts";
 import type { MessageMatch, QuerySpec } from "./types.ts";
 import { callPattern } from "./utils.ts";
 
-const notInPlural = (query: QuerySpec): QuerySpec => ({
+const allPluralParents = ["plural", "ngettext", "pgettext", "npgettext"];
+const invalidPluralParents = ["plural", "ngettext", "npgettext"];
+
+const notInPlural = (query: QuerySpec, parents = allPluralParents): QuerySpec => ({
     pattern: query.pattern,
     extract(match) {
         const result = query.extract(match);
@@ -22,15 +25,8 @@ const notInPlural = (query: QuerySpec): QuerySpec => ({
             const fn = parent.childForFieldName("function");
             if (fn) {
                 if (
-                    (fn.type === "identifier" &&
-                        (fn.text === "plural" ||
-                            fn.text === "ngettext" ||
-                            fn.text === "pgettext" ||
-                            fn.text === "npgettext")) ||
-                    (fn.type === "member_expression" &&
-                        ["plural", "ngettext", "pgettext", "npgettext"].includes(
-                            fn.childForFieldName("property")?.text ?? "",
-                        ))
+                    (fn.type === "identifier" && parents.includes(fn.text)) ||
+                    (fn.type === "member_expression" && parents.includes(fn.childForFieldName("property")?.text ?? ""))
                 ) {
                     return undefined;
                 }
@@ -133,23 +129,26 @@ export const messageQuery: QuerySpec = notInPlural(
 
 const allowed = new Set(["string", "object", "template_string"]);
 
-export const messageInvalidQuery: QuerySpec = notInPlural({
-    pattern: callPattern("message", "(arguments (_) @arg)"),
-    extract(match) {
-        const call = match.captures.find((c) => c.name === "call")?.node;
-        const node = match.captures.find((c) => c.name === "arg")?.node;
+export const messageInvalidQuery: QuerySpec = notInPlural(
+    {
+        pattern: callPattern("message", "(arguments (_) @arg)"),
+        extract(match) {
+            const call = match.captures.find((c) => c.name === "call")?.node;
+            const node = match.captures.find((c) => c.name === "arg")?.node;
 
-        if (!call || !node) {
-            return undefined;
-        }
+            if (!call || !node) {
+                return undefined;
+            }
 
-        if (allowed.has(node.type)) {
-            return undefined;
-        }
+            if (allowed.has(node.type)) {
+                return undefined;
+            }
 
-        return {
-            node,
-            error: "message() argument must be a string literal, object literal, or template literal",
-        };
+            return {
+                node,
+                error: "message() argument must be a string literal, object literal, or template literal",
+            };
+        },
     },
-});
+    invalidPluralParents,
+);

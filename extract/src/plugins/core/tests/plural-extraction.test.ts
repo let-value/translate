@@ -134,4 +134,63 @@ t.context\`unit\`.plural(msg\`a\`, msg\`b\`, count);
             ],
         );
     });
+
+    test("preserves warnings for unextractable ngettext, npgettext, and pgettext calls", () => {
+        const source = `import { message } from "@let-value/translate";
+
+const count = 2;
+const dynamic = "hi";
+const many = message("many");
+
+t.ngettext(message(dynamic), message("days"), count);
+t.ngettext(message\`a\`, message\`b\`, many, count);
+t.npgettext("ctx", message(dynamic), message("days"), count);
+t.pgettext("ctx", message(dynamic));
+`;
+
+        const { translations, warnings } = parseSource(source, "/project/gettext-warnings.ts");
+
+        assert.deepEqual(
+            translations.map(({ id }) => id),
+            ["many"],
+        );
+        assert.deepEqual(
+            warnings.map((w) => w.error),
+            [
+                "message() argument must be a string literal, object literal, or template literal",
+                "ngettext() arguments must be message() calls or static literals followed by a count",
+                "ngettext() arguments must be message() calls or static literals followed by a count",
+                "npgettext() arguments must be a context string, message() calls or static literals, and a count",
+            ],
+        );
+    });
+
+    test("rejects unreadable descriptor forms and non-count trailing arguments in plural()", () => {
+        const source = `import { message, message as msg, plural } from "@let-value/translate";
+
+const ID = "dynamic";
+const count = 2;
+const rest: unknown[] = [];
+
+plural(message({ id: ID }), message("b"), count);
+plural(message("a"), message({}), message("c"), count);
+plural(message\`a\`, ...rest);
+plural(message("a"), msg\`b\`);
+plural(message("a"), t.message("b"));
+`;
+
+        const { translations, warnings } = parseSource(source, "/project/invalid-forms.ts");
+
+        assert.deepEqual(translations, []);
+        assert.deepEqual(
+            warnings.map((w) => w.error),
+            [
+                "plural() message argument must be a string literal, object literal, or template literal",
+                "plural() message argument must be a string literal, object literal, or template literal",
+                "plural() arguments must be message() calls followed by a count",
+                "plural() arguments must be message() calls followed by a count",
+                "plural() arguments must be message() calls followed by a count",
+            ],
+        );
+    });
 });
